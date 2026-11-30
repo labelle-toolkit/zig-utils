@@ -11,6 +11,7 @@ pub const floyd_warshall_optimized_test = @import("floyd_warshall_optimized_test
 pub const a_star_test = @import("a_star_test.zig");
 pub const heuristics_test = @import("heuristics_test.zig");
 pub const zon_coercion_test = @import("zon_coercion_test.zig");
+pub const hook_dispatcher_test = @import("hook_dispatcher_test.zig");
 
 // std's `refAllDecls` is ONE level deep — it references the imported test
 // structs above, but NOT the `pub const FooSpec = struct { pub const group =
