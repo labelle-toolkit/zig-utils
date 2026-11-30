@@ -44,8 +44,8 @@ pub fn AStar(comptime WeightType: type) type {
             to: u32,
             weight: WeightType,
         };
-        const EdgeList = std.ArrayListUnmanaged(Edge);
-        const AdjacencyList = std.ArrayListUnmanaged(EdgeList);
+        const EdgeList = std.ArrayList(Edge);
+        const AdjacencyList = std.ArrayList(EdgeList);
 
         /// Priority queue node for A* open set
         const PQNode = struct {
@@ -224,8 +224,8 @@ pub fn AStar(comptime WeightType: type) type {
             @memset(came_from, std.math.maxInt(u32)); // maxInt = no parent
 
             // BitSet instead of HashMap for closed_set - ~32x smaller, faster
-            var closed_set = try std.DynamicBitSet.initEmpty(self.allocator, n);
-            defer closed_set.deinit();
+            var closed_set = try std.bit_set.Dynamic.initEmpty(self.allocator, n);
+            defer closed_set.deinit(self.allocator);
 
             var open_set = std.PriorityQueue(PQNode, void, PQNode.compare).initContext({});
             defer open_set.deinit(self.allocator);

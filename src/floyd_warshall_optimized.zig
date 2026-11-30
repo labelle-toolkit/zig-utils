@@ -179,7 +179,7 @@ pub fn FloydWarshallOptimized(comptime config: Config) type {
 
         /// Build the path from u to v and store in the provided unmanaged ArrayList
         /// Returns error.NoPathFound if no path exists between the nodes
-        pub fn setPathWithMappingUnmanaged(self: *const Self, allocator: std.mem.Allocator, path_list: *std.ArrayListUnmanaged(u32), u_node: u32, v_node: u32) PathError!void {
+        pub fn setPathWithMappingUnmanaged(self: *const Self, allocator: std.mem.Allocator, path_list: *std.ArrayList(u32), u_node: u32, v_node: u32) PathError!void {
             var current = u_node;
             var steps: usize = 0;
             const max_steps: usize = self.size; // a shortest path visits each node at most once

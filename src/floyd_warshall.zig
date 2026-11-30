@@ -135,7 +135,7 @@ pub fn FloydWarshall(comptime DistanceType: type) type {
 
         /// Build the path from u to v and store in the provided unmanaged ArrayList
         /// Returns error.PathNotFound if no path exists between the nodes.
-        pub fn setPathWithMappingUnmanaged(self: *Self, allocator: std.mem.Allocator, path_list: *std.ArrayListUnmanaged(u32), u_node: u32, v_node: u32) !void {
+        pub fn setPathWithMappingUnmanaged(self: *Self, allocator: std.mem.Allocator, path_list: *std.ArrayList(u32), u_node: u32, v_node: u32) !void {
             const initial_len = path_list.items.len;
             var current = u_node;
             while (current != v_node) {

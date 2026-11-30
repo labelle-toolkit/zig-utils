@@ -135,14 +135,8 @@ pub const Position = struct {
         return @abs(self.x - other.x) <= epsilon and @abs(self.y - other.y) <= epsilon;
     }
 
-    pub fn format(
-        self: Position,
-        comptime fmt: []const u8,
-        options: std.fmt.FormatOptions,
-        writer: anytype,
-    ) !void {
-        _ = fmt;
-        _ = options;
+    /// Formatter for the `{f}` specifier: `writer.print("{f}", .{pos})`.
+    pub fn format(self: Position, writer: *std.Io.Writer) std.Io.Writer.Error!void {
         try writer.print("Position({d:.2}, {d:.2})", .{ self.x, self.y });
     }
 };
@@ -203,14 +197,8 @@ pub const PositionI = struct {
         };
     }
 
-    pub fn format(
-        self: PositionI,
-        comptime fmt: []const u8,
-        options: std.fmt.FormatOptions,
-        writer: anytype,
-    ) !void {
-        _ = fmt;
-        _ = options;
+    /// Formatter for the `{f}` specifier: `writer.print("{f}", .{pos})`.
+    pub fn format(self: PositionI, writer: *std.Io.Writer) std.Io.Writer.Error!void {
         try writer.print("PositionI({d}, {d})", .{ self.x, self.y });
     }
 };

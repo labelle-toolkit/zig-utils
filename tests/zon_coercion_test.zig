@@ -36,6 +36,40 @@ pub const ZonCoercionSpec = struct {
         }
     };
 
+    pub const containers = struct {
+        const Size = struct { width: f32, height: f32 = 1 };
+        const Container = union(enum) { auto, explicit: Size, named: struct { name: []const u8 } };
+
+        test "coerces optionals, arrays and slices of structs" {
+            const Target = struct { a: ?i32 = null, b: ?i32, arr: [3]u8, list: []const Size };
+            const result = comptime zon.buildStruct(Target, .{
+                .b = 4,
+                .arr = .{ 1, 2, 3 },
+                .list = .{ .{ .width = 2 }, .{ .width = 3, .height = 4 } },
+            });
+
+            try expect.toBeTrue(result.a == null);
+            try expect.equal(result.b.?, 4);
+            try expect.equal(result.arr[2], 3);
+            try expect.equal(result.list.len, 2);
+            try expect.equal(result.list[0].height, 1);
+            try expect.equal(result.list[1].height, 4);
+        }
+
+        test "coerces a struct matching a union variant payload" {
+            const result = zon.coerceValue(Container, .{ .width = 7 });
+
+            try expect.equal(result.explicit.width, 7);
+            try expect.equal(result.explicit.height, 1);
+        }
+
+        test "reports whether a type has fields" {
+            try expect.toBeTrue(zon.hasFields(Size));
+            try expect.toBeTrue(zon.hasFields(Container));
+            try expect.toBeFalse(zon.hasFields(struct {}));
+        }
+    };
+
     pub const tupleToSlice = struct {
         test "converts tuple to slice" {
             const slice = zon.tupleToSlice(i32, .{ 1, 2, 3 });

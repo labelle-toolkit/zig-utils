@@ -11,10 +11,11 @@ pub const floyd_warshall_optimized_test = @import("floyd_warshall_optimized_test
 pub const a_star_test = @import("a_star_test.zig");
 pub const heuristics_test = @import("heuristics_test.zig");
 pub const zon_coercion_test = @import("zon_coercion_test.zig");
+pub const hook_dispatcher_test = @import("hook_dispatcher_test.zig");
 
 // std's `refAllDecls` is ONE level deep — it references the imported test
 // structs above, but NOT the `pub const FooSpec = struct { pub const group =
-// struct { test "..." {} } }` groups nested inside them. Under Zig 0.16 a
+// struct { test "..." {} } }` groups nested inside them. Since Zig 0.16 a
 // `test` block is only collected into the test binary once its containing
 // struct is semantically analyzed, so every doubly-nested zspec test was
 // silently never run, and `zig build test` passed even with a failing
@@ -23,15 +24,15 @@ pub const zon_coercion_test = @import("zon_coercion_test.zig");
 // `std.testing.refAllDeclsRecursive`, hence the local copy.)
 fn refAllDeclsRecursive(comptime T: type) void {
     if (!@import("builtin").is_test) return;
-    inline for (comptime std.meta.declarations(T)) |decl| {
-        const field = @field(T, decl.name);
+    inline for (comptime std.meta.declarations(T)) |decl_name| {
+        const field = @field(T, decl_name);
         if (@TypeOf(field) == type) {
             switch (@typeInfo(field)) {
                 .@"struct", .@"enum", .@"union", .@"opaque" => refAllDeclsRecursive(field),
                 else => {},
             }
         }
-        _ = &@field(T, decl.name);
+        _ = &@field(T, decl_name);
     }
 }
 
