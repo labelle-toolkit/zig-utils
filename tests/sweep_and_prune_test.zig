@@ -51,7 +51,7 @@ pub const SweepAndPruneSpec = struct {
             try sap.add(2, .{ .x = 5, .y = 5 }, 10, 10);
             try sap.add(3, .{ .x = 100, .y = 100 }, 10, 10);
 
-            var pairs: std.ArrayListUnmanaged(SAP.Pair) = .empty;
+            var pairs: std.ArrayList(SAP.Pair) = .empty;
             defer pairs.deinit(allocator);
 
             try sap.findCollisions(&pairs);
@@ -71,7 +71,7 @@ pub const SweepAndPruneSpec = struct {
             try sap.add(2, .{ .x = 50, .y = 50 }, 5, 5);
             try sap.add(3, .{ .x = 100, .y = 100 }, 5, 5);
 
-            var pairs: std.ArrayListUnmanaged(SAP.Pair) = .empty;
+            var pairs: std.ArrayList(SAP.Pair) = .empty;
             defer pairs.deinit(allocator);
 
             try sap.findCollisions(&pairs);
@@ -89,7 +89,7 @@ pub const SweepAndPruneSpec = struct {
             try sap.add(2, .{ .x = 10, .y = 10 }, 20, 20);
             try sap.add(3, .{ .x = 20, .y = 20 }, 20, 20);
 
-            var pairs: std.ArrayListUnmanaged(SAP.Pair) = .empty;
+            var pairs: std.ArrayList(SAP.Pair) = .empty;
             defer pairs.deinit(allocator);
 
             try sap.findCollisions(&pairs);
@@ -109,7 +109,7 @@ pub const SweepAndPruneSpec = struct {
             try sap.add(2, .{ .x = 100, .y = 100 }, 10, 10);
 
             // Initially no collision
-            var pairs: std.ArrayListUnmanaged(SAP.Pair) = .empty;
+            var pairs: std.ArrayList(SAP.Pair) = .empty;
             defer pairs.deinit(allocator);
 
             try sap.findCollisions(&pairs);
@@ -133,7 +133,7 @@ pub const SweepAndPruneSpec = struct {
             try sap.add(1, .{ .x = 0, .y = 0 }, 10, 10);
             try sap.add(2, .{ .x = 5, .y = 5 }, 10, 10);
 
-            var pairs: std.ArrayListUnmanaged(SAP.Pair) = .empty;
+            var pairs: std.ArrayList(SAP.Pair) = .empty;
             defer pairs.deinit(allocator);
 
             try sap.findCollisions(&pairs);
@@ -159,7 +159,7 @@ pub const SweepAndPruneSpec = struct {
             try sap.add(2, .{ .x = 50, .y = 50 }, 5, 5);
             try sap.add(3, .{ .x = 100, .y = 100 }, 5, 5);
 
-            var results: std.ArrayListUnmanaged(u32) = .empty;
+            var results: std.ArrayList(u32) = .empty;
             defer results.deinit(allocator);
 
             try sap.queryRect(.{ .x = 0, .y = 0 }, 30, 30, &results);
@@ -179,7 +179,7 @@ pub const SweepAndPruneSpec = struct {
             try sap.add(2, .{ .x = 50, .y = 50 }, 5, 5);
             try sap.add(3, .{ .x = 100, .y = 100 }, 5, 5);
 
-            var results: std.ArrayListUnmanaged(u32) = .empty;
+            var results: std.ArrayList(u32) = .empty;
             defer results.deinit(allocator);
 
             try sap.queryRadius(.{ .x = 0, .y = 0 }, 20, &results);
@@ -201,7 +201,7 @@ pub const SweepAndPruneSimpleSpec = struct {
                 AABB.init(2, .{ .x = 100, .y = 100 }, 10, 10),
             };
 
-            var pairs: std.ArrayListUnmanaged(CollisionPair) = .empty;
+            var pairs: std.ArrayList(CollisionPair) = .empty;
             defer pairs.deinit(allocator);
 
             try sweepAndPruneSimple(&boxes, &pairs, allocator);

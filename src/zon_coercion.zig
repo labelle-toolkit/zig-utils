@@ -45,7 +45,7 @@ pub fn coerceValue(comptime FieldType: type, comptime data_value: anytype) Field
         const arr_info = field_info.array;
         const data_info = @typeInfo(DataType);
         if (data_info == .@"struct" and data_info.@"struct".is_tuple) {
-            const tuple_len = data_info.@"struct".fields.len;
+            const tuple_len = data_info.@"struct".field_names.len;
             if (tuple_len != arr_info.len) {
                 @compileError(std.fmt.comptimePrint(
                     "Array size mismatch: expected {d} elements, got {d}",
@@ -90,10 +90,10 @@ fn coerceToUnion(comptime UnionType: type, comptime data_value: anytype) UnionTy
     if (data_info == .enum_literal) {
         const tag_name = @tagName(data_value);
 
-        inline for (union_info.fields) |union_field| {
-            if (comptime std.mem.eql(u8, union_field.name, tag_name)) {
+        inline for (union_info.field_names, union_info.field_types) |variant_name, VariantType| {
+            if (comptime std.mem.eql(u8, variant_name, tag_name)) {
                 // Verify the payload is void
-                if (union_field.type != void) {
+                if (VariantType != void) {
                     @compileError("Cannot use enum literal for union variant '" ++ tag_name ++
                         "' with non-void payload. Use .{ ." ++ tag_name ++ " = ... } syntax instead.");
                 }
@@ -105,19 +105,19 @@ fn coerceToUnion(comptime UnionType: type, comptime data_value: anytype) UnionTy
 
     // Case 2: Anonymous struct - could be variant selector or direct payload
     if (data_info == .@"struct") {
-        const data_fields = data_info.@"struct".fields;
+        const data_field_names = data_info.@"struct".field_names;
 
         // Case 2a: Single-field struct where field name matches a union variant
         // Example: .{ .box = .{ .width = 50, .height = 50 } } -> Shape.box
-        if (data_fields.len == 1) {
-            const field_name = data_fields[0].name;
+        if (data_field_names.len == 1) {
+            const field_name = data_field_names[0];
 
             // Check if this field name matches a union variant
-            inline for (union_info.fields) |union_field| {
-                if (comptime std.mem.eql(u8, union_field.name, field_name)) {
+            inline for (union_info.field_names, union_info.field_types) |variant_name, VariantType| {
+                if (comptime std.mem.eql(u8, variant_name, field_name)) {
                     // This is the variant selector pattern
                     const variant_value = @field(data_value, field_name);
-                    const coerced_payload = coerceValue(union_field.type, variant_value);
+                    const coerced_payload = coerceValue(VariantType, variant_value);
                     return @unionInit(UnionType, field_name, coerced_payload);
                 }
             }
@@ -125,13 +125,13 @@ fn coerceToUnion(comptime UnionType: type, comptime data_value: anytype) UnionTy
 
         // Case 2b: Multi-field struct that matches a union variant's payload type
         // Example: .{ .width = 400, .height = 300 } -> Container.explicit
-        inline for (union_info.fields) |union_field| {
-            const payload_info = @typeInfo(union_field.type);
+        inline for (union_info.field_names, union_info.field_types) |variant_name, VariantType| {
+            const payload_info = @typeInfo(VariantType);
             if (payload_info == .@"struct") {
                 // Check if data fields are compatible with this payload struct
-                if (comptime structFieldsCompatible(DataType, union_field.type)) {
-                    const coerced_payload = buildStruct(union_field.type, data_value);
-                    return @unionInit(UnionType, union_field.name, coerced_payload);
+                if (comptime structFieldsCompatible(DataType, VariantType)) {
+                    const coerced_payload = buildStruct(VariantType, data_value);
+                    return @unionInit(UnionType, variant_name, coerced_payload);
                 }
             }
         }
@@ -151,22 +151,14 @@ fn coerceToUnion(comptime UnionType: type, comptime data_value: anytype) UnionTy
 
 /// Check if all fields in DataType exist in TargetType (for struct compatibility)
 fn structFieldsCompatible(comptime DataType: type, comptime TargetType: type) bool {
-    const data_fields = @typeInfo(DataType).@"struct".fields;
-    const target_fields = @typeInfo(TargetType).@"struct".fields;
+    const data_field_names = @typeInfo(DataType).@"struct".field_names;
 
     // All data fields must exist in target
-    for (data_fields) |df| {
-        var found = false;
-        for (target_fields) |tf| {
-            if (std.mem.eql(u8, df.name, tf.name)) {
-                found = true;
-                break;
-            }
-        }
-        if (!found) return false;
+    for (data_field_names) |name| {
+        if (!@hasField(TargetType, name)) return false;
     }
 
-    return data_fields.len > 0;
+    return data_field_names.len > 0;
 }
 
 /// Build a struct from comptime anonymous struct data.
@@ -178,18 +170,17 @@ pub fn buildStruct(comptime StructType: type, comptime data: anytype) StructType
 
 /// Build a struct with a custom context string for error messages.
 fn buildStructWithContext(comptime StructType: type, comptime data: anytype, comptime context: []const u8) StructType {
-    const fields = std.meta.fields(StructType);
+    const info = @typeInfo(StructType).@"struct";
     var result: StructType = undefined;
 
-    inline for (fields) |field| {
-        if (@hasField(@TypeOf(data), field.name)) {
-            const data_value = @field(data, field.name);
-            @field(result, field.name) = coerceValue(field.type, data_value);
-        } else if (field.default_value_ptr) |ptr| {
-            const default_ptr: *const field.type = @ptrCast(@alignCast(ptr));
-            @field(result, field.name) = default_ptr.*;
+    inline for (info.field_names, info.field_types, info.field_attrs) |name, FieldType, attrs| {
+        if (@hasField(@TypeOf(data), name)) {
+            const data_value = @field(data, name);
+            @field(result, name) = coerceValue(FieldType, data_value);
+        } else if (attrs.defaultValue(FieldType)) |default_value| {
+            @field(result, name) = default_value;
         } else {
-            @compileError("Missing required field '" ++ field.name ++ "' for " ++ context ++ " '" ++ @typeName(StructType) ++ "'");
+            @compileError("Missing required field '" ++ name ++ "' for " ++ context ++ " '" ++ @typeName(StructType) ++ "'");
         }
     }
 
@@ -200,7 +191,7 @@ fn buildStructWithContext(comptime StructType: type, comptime data: anytype, com
 /// Recursively coerces each element.
 pub fn tupleToSlice(comptime ChildType: type, comptime tuple: anytype) []const ChildType {
     const tuple_info = @typeInfo(@TypeOf(tuple)).@"struct";
-    const len = tuple_info.fields.len;
+    const len = tuple_info.field_names.len;
 
     const array = comptime blk: {
         var arr: [len]ChildType = undefined;
@@ -228,18 +219,18 @@ pub fn mergeStructs(comptime base: anytype, comptime overrides: anytype) MergedS
     var result: MergedStructType(BaseType, OverridesType) = undefined;
 
     // Copy all fields from base
-    inline for (std.meta.fields(BaseType)) |field| {
-        if (@hasField(OverridesType, field.name)) {
-            @field(result, field.name) = @field(overrides, field.name);
+    inline for (@typeInfo(BaseType).@"struct".field_names) |name| {
+        if (@hasField(OverridesType, name)) {
+            @field(result, name) = @field(overrides, name);
         } else {
-            @field(result, field.name) = @field(base, field.name);
+            @field(result, name) = @field(base, name);
         }
     }
 
     // Add fields that exist only in overrides (not in base)
-    inline for (std.meta.fields(OverridesType)) |field| {
-        if (!@hasField(BaseType, field.name)) {
-            @field(result, field.name) = @field(overrides, field.name);
+    inline for (@typeInfo(OverridesType).@"struct".field_names) |name| {
+        if (!@hasField(BaseType, name)) {
+            @field(result, name) = @field(overrides, name);
         }
     }
 
@@ -248,43 +239,35 @@ pub fn mergeStructs(comptime base: anytype, comptime overrides: anytype) MergedS
 
 /// Compute the merged struct type from two struct types.
 fn MergedStructType(comptime BaseType: type, comptime OverridesType: type) type {
-    const base_fields = std.meta.fields(BaseType);
-    const override_fields = std.meta.fields(OverridesType);
+    const base = @typeInfo(BaseType).@"struct";
+    const over = @typeInfo(OverridesType).@"struct";
 
-    comptime var field_count = base_fields.len;
-    inline for (override_fields) |of| {
-        if (!@hasField(BaseType, of.name)) {
+    comptime var field_count = base.field_names.len;
+    inline for (over.field_names) |name| {
+        if (!@hasField(BaseType, name)) {
             field_count += 1;
         }
     }
 
     comptime var field_names: [field_count][]const u8 = undefined;
     comptime var field_types: [field_count]type = undefined;
-    comptime var field_attrs: [field_count]std.builtin.Type.StructField.Attributes = undefined;
+    comptime var field_attrs: [field_count]std.lang.Type.Struct.FieldAttributes = undefined;
     comptime var i = 0;
 
-    inline for (base_fields) |bf| {
-        if (@hasField(OverridesType, bf.name)) {
-            inline for (override_fields) |of| {
-                if (comptime std.mem.eql(u8, of.name, bf.name)) {
-                    field_names[i] = bf.name;
-                    field_types[i] = of.type;
-                    field_attrs[i] = .{ .@"align" = @alignOf(of.type) };
-                }
-            }
-        } else {
-            field_names[i] = bf.name;
-            field_types[i] = bf.type;
-            field_attrs[i] = .{ .@"align" = @alignOf(bf.type) };
-        }
+    // Base fields keep their position; an override replaces the type.
+    inline for (base.field_names, base.field_types) |name, BaseFieldType| {
+        const FieldType = if (@hasField(OverridesType, name)) @FieldType(OverridesType, name) else BaseFieldType;
+        field_names[i] = name;
+        field_types[i] = FieldType;
+        field_attrs[i] = .{ .@"align" = @alignOf(FieldType) };
         i += 1;
     }
 
-    inline for (override_fields) |of| {
-        if (!@hasField(BaseType, of.name)) {
-            field_names[i] = of.name;
-            field_types[i] = of.type;
-            field_attrs[i] = .{ .@"align" = @alignOf(of.type) };
+    inline for (over.field_names, over.field_types) |name, FieldType| {
+        if (!@hasField(BaseType, name)) {
+            field_names[i] = name;
+            field_types[i] = FieldType;
+            field_attrs[i] = .{ .@"align" = @alignOf(FieldType) };
             i += 1;
         }
     }
@@ -294,5 +277,11 @@ fn MergedStructType(comptime BaseType: type, comptime OverridesType: type) type 
 
 /// Check if a struct type has any fields
 pub fn hasFields(comptime T: type) bool {
-    return std.meta.fields(T).len > 0;
+    return switch (@typeInfo(T)) {
+        .@"struct" => |info| info.field_names.len > 0,
+        .@"union" => |info| info.field_names.len > 0,
+        .@"enum" => |info| info.field_names.len > 0,
+        .error_set => |info| if (info.error_names) |names| names.len > 0 else false,
+        else => @compileError("Expected struct, union, error set or enum type, found '" ++ @typeName(T) ++ "'"),
+    };
 }

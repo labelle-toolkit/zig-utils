@@ -103,8 +103,8 @@ pub fn SweepAndPrune(comptime T: type) type {
             b: T,
         };
 
-        entities: std.ArrayListUnmanaged(Entity),
-        sorted_indices: std.ArrayListUnmanaged(usize),
+        entities: std.ArrayList(Entity),
+        sorted_indices: std.ArrayList(usize),
         allocator: std.mem.Allocator,
 
         pub fn init(allocator: std.mem.Allocator) Self {
@@ -158,7 +158,7 @@ pub fn SweepAndPrune(comptime T: type) type {
         }
 
         /// Find all collision pairs using sweep and prune
-        pub fn findCollisions(self: *Self, pairs: *std.ArrayListUnmanaged(Pair)) !void {
+        pub fn findCollisions(self: *Self, pairs: *std.ArrayList(Pair)) !void {
             const n = self.entities.items.len;
             if (n < 2) return;
 
@@ -201,7 +201,7 @@ pub fn SweepAndPrune(comptime T: type) type {
         }
 
         /// Find all entities overlapping with a given AABB
-        pub fn queryRect(self: *Self, center: Position, half_width: f32, half_height: f32, results: *std.ArrayListUnmanaged(T)) !void {
+        pub fn queryRect(self: *Self, center: Position, half_width: f32, half_height: f32, results: *std.ArrayList(T)) !void {
             const query = Entity{
                 .id = undefined,
                 .pos = center,
@@ -217,7 +217,7 @@ pub fn SweepAndPrune(comptime T: type) type {
         }
 
         /// Find all entities within a radius of a position
-        pub fn queryRadius(self: *Self, center: Position, radius: f32, results: *std.ArrayListUnmanaged(T)) !void {
+        pub fn queryRadius(self: *Self, center: Position, radius: f32, results: *std.ArrayList(T)) !void {
             const radius_sq = radius * radius;
 
             for (self.entities.items) |entity| {
@@ -247,7 +247,7 @@ pub fn SweepAndPrune(comptime T: type) type {
 /// Simple sweep and prune for AABBs (non-generic version)
 pub fn sweepAndPrune(
     boxes: []const AABB,
-    pairs: *std.ArrayListUnmanaged(CollisionPair),
+    pairs: *std.ArrayList(CollisionPair),
     allocator: std.mem.Allocator,
 ) !void {
     const n = boxes.len;

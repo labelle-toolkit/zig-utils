@@ -112,7 +112,7 @@ pub fn QuadTree(comptime T: type, comptime config: QuadTreeConfig) type {
     return struct {
         const Self = @This();
 
-        nodes: std.ArrayListUnmanaged(Node),
+        nodes: std.ArrayList(Node),
 
         lowest_x: f32 = 0.0,
         lowest_y: f32 = 0.0,
@@ -254,11 +254,11 @@ pub fn QuadTree(comptime T: type, comptime config: QuadTreeConfig) type {
         }
 
         /// Query all points within a rectangle
-        pub fn queryRect(self: *Self, range: Rectangle, buffer: *std.ArrayListUnmanaged(Point)) !void {
+        pub fn queryRect(self: *Self, range: Rectangle, buffer: *std.ArrayList(Point)) !void {
             try self.queryRectAt(range, buffer, 0);
         }
 
-        fn queryRectAt(self: *Self, range: Rectangle, buffer: *std.ArrayListUnmanaged(Point), node_idx: u32) !void {
+        fn queryRectAt(self: *Self, range: Rectangle, buffer: *std.ArrayList(Point), node_idx: u32) !void {
             if (!self.nodes.items[node_idx].boundary.intersects(range)) {
                 return;
             }
@@ -279,7 +279,7 @@ pub fn QuadTree(comptime T: type, comptime config: QuadTreeConfig) type {
         }
 
         /// Query all points within a radius of a center position
-        pub fn queryRadius(self: *Self, center: Position, radius: f32, buffer: *std.ArrayListUnmanaged(Point)) !void {
+        pub fn queryRadius(self: *Self, center: Position, radius: f32, buffer: *std.ArrayList(Point)) !void {
             const range = Rectangle{
                 .x = center.x - radius,
                 .y = center.y - radius,
@@ -289,7 +289,7 @@ pub fn QuadTree(comptime T: type, comptime config: QuadTreeConfig) type {
             try self.queryRadiusAt(range, center, radius * radius, buffer, 0);
         }
 
-        fn queryRadiusAt(self: *Self, range: Rectangle, center: Position, radius_sq: f32, buffer: *std.ArrayListUnmanaged(Point), node_idx: u32) !void {
+        fn queryRadiusAt(self: *Self, range: Rectangle, center: Position, radius_sq: f32, buffer: *std.ArrayList(Point), node_idx: u32) !void {
             if (!self.nodes.items[node_idx].boundary.intersects(range)) {
                 return;
             }

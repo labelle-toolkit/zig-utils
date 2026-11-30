@@ -30,7 +30,7 @@ pub fn ZIndexBuckets(comptime T: type, comptime ZIndexType: type) type {
 
     return struct {
         const Self = @This();
-        const Bucket = std.ArrayListUnmanaged(T);
+        const Bucket = std.ArrayList(T);
 
         buckets: [bucket_count]Bucket,
         allocator: std.mem.Allocator,
@@ -38,7 +38,7 @@ pub fn ZIndexBuckets(comptime T: type, comptime ZIndexType: type) type {
 
         pub fn init(allocator: std.mem.Allocator) Self {
             return Self{
-                .buckets = [_]Bucket{.empty} ** bucket_count,
+                .buckets = @splat(.empty),
                 .allocator = allocator,
                 .total_count = 0,
             };

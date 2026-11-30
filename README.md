@@ -82,7 +82,7 @@ _ = qt.insert(Point.init(1, 10, 10));
 _ = qt.insert(Point.fromPosition(2, Position{ .x = 50, .y = 50 }));
 
 // Query rectangle
-var results: std.ArrayListUnmanaged(Point) = .empty;
+var results: std.ArrayList(Point) = .empty;
 defer results.deinit(allocator);
 try qt.queryRect(.{ .x = 0, .y = 0, .width = 30, .height = 30 }, &results);
 
@@ -114,7 +114,7 @@ try sap.add(2, Position{ .x = 5, .y = 5 }, 10, 10);
 try sap.add(3, Position{ .x = 100, .y = 100 }, 10, 10);
 
 // Find all collision pairs
-var pairs: std.ArrayListUnmanaged(SAP.Pair) = .empty;
+var pairs: std.ArrayList(SAP.Pair) = .empty;
 defer pairs.deinit(allocator);
 try sap.findCollisions(&pairs);
 // pairs contains (1, 2) since they overlap
@@ -123,7 +123,7 @@ try sap.findCollisions(&pairs);
 sap.updatePosition(1, Position{ .x = 50, .y = 50 });
 
 // Query by region
-var in_region: std.ArrayListUnmanaged(u32) = .empty;
+var in_region: std.ArrayList(u32) = .empty;
 try sap.queryRect(Position{ .x = 0, .y = 0 }, 30, 30, &in_region);
 try sap.queryRadius(Position{ .x = 0, .y = 0 }, 20, &in_region);
 ```

@@ -137,7 +137,7 @@ pub const QuadTreeSpec = struct {
             _ = qt.insert(Point.init(2, 50, 50));
             _ = qt.insert(Point.init(3, 90, 90));
 
-            var result: std.ArrayListUnmanaged(Point) = .empty;
+            var result: std.ArrayList(Point) = .empty;
             defer result.deinit(allocator);
 
             try qt.queryRect(.{ .x = 0, .y = 0, .width = 30, .height = 30 }, &result);
@@ -157,7 +157,7 @@ pub const QuadTreeSpec = struct {
                 _ = qt.insert(Point.init(@intCast(i), x, y));
             }
 
-            var result: std.ArrayListUnmanaged(Point) = .empty;
+            var result: std.ArrayList(Point) = .empty;
             defer result.deinit(allocator);
 
             try qt.queryRect(.{ .x = 0, .y = 0, .width = 50, .height = 50 }, &result);
@@ -176,7 +176,7 @@ pub const QuadTreeSpec = struct {
             _ = qt.insert(Point.init(2, 50, 50));
             _ = qt.insert(Point.init(3, 90, 90));
 
-            var result: std.ArrayListUnmanaged(Point) = .empty;
+            var result: std.ArrayList(Point) = .empty;
             defer result.deinit(allocator);
 
             try qt.queryRadius(.{ .x = 10, .y = 10 }, 15, &result);
@@ -243,7 +243,7 @@ pub const QuadTreeSpec = struct {
             const updated = qt.update(1, .{ .x = 50, .y = 50 });
             try expect.toBeTrue(updated);
 
-            var result: std.ArrayListUnmanaged(Point) = .empty;
+            var result: std.ArrayList(Point) = .empty;
             defer result.deinit(allocator);
 
             try qt.queryRect(.{ .x = 45, .y = 45, .width = 10, .height = 10 }, &result);
@@ -298,7 +298,7 @@ pub const QuadTreeSpec = struct {
 
             try expect.equal(qt.count(), 1);
 
-            var result: std.ArrayListUnmanaged(Point) = .empty;
+            var result: std.ArrayList(Point) = .empty;
             defer result.deinit(allocator);
             try qt.queryRect(.{ .x = 45, .y = 45, .width = 10, .height = 10 }, &result);
 
@@ -325,7 +325,7 @@ pub const QuadTreeSpec = struct {
             _ = qt.insert(Point.init(100, 50, 50));
             try expect.equal(qt.count(), 1);
 
-            var result: std.ArrayListUnmanaged(Point) = .empty;
+            var result: std.ArrayList(Point) = .empty;
             defer result.deinit(allocator);
             try qt.queryRect(.{ .x = 0, .y = 0, .width = 100, .height = 100 }, &result);
             try expect.equal(result.items.len, 1);
