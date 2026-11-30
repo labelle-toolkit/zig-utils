@@ -5,6 +5,15 @@ const Position = zig_utils.Position;
 const PositionI = zig_utils.PositionI;
 
 pub const PositionSpec = struct {
+    pub const format = struct {
+        test "prints with the {f} specifier" {
+            var buf: [64]u8 = undefined;
+            const text = try std.mem.print(&buf, "{f} {f}", .{ Position{ .x = 1, .y = 2.5 }, PositionI{ .x = 3, .y = -4 } });
+
+            try std.testing.expectEqualStrings("Position(1.00, 2.50) PositionI(3, -4)", text);
+        }
+    };
+
     pub const add = struct {
         test "returns sum of two positions" {
             const a = Position{ .x = 1, .y = 2 };
